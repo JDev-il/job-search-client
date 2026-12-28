@@ -40,7 +40,11 @@
     </div>
   </div>
   <div class="table-data-displayer">
-    @if (isDataExistsComputed()) {
+    @if (!gmailGateReady()) {
+    <div class="gmail-gate">
+      <app-spinner [isSpinner]="true" [isActivityTable]="true" />
+    </div>
+    } @else if (isDataExistsComputed()) {
     <app-spinner [isSpinner]="localSpinner()" [isActivityTable]="true" />
     <div
       class="table-container mat-elevation-z8"

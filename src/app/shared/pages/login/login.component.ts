@@ -18,7 +18,9 @@ import { HoverDirective } from '../../directives/hover.directive';
 import { MaterialDirective } from '../../directives/material.directive';
 import { SnackBarDirective } from '../../directives/snackbar.directive';
 import { DataService } from '../../services/data.service';
+import { GmailConnectionService } from '../../services/gmail-connection.service';
 import { RoutingService } from '../../services/routing.service';
+import { WindowService } from '../../services/window.service';
 
 @Component({
   selector: 'app-login',
@@ -50,6 +52,8 @@ export class LoginComponent extends BaseDialogComponent implements OnInit {
     private dataService: DataService,
     private routingService: RoutingService,
     private authService: AuthService,
+    private gmailConnection: GmailConnectionService,
+    private windowService: WindowService,
     private cd: ChangeDetectorRef,
     dialog: MatDialog
   ) {
@@ -63,10 +67,13 @@ export class LoginComponent extends BaseDialogComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.authService.isBrowser) {
-      const params = new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(this.windowService.search());
       const token = params.get('google_token');
       if (token) {
         this.authService.setToken(token);
+        // Sign-in result (?gmail=...). Navigating to the dashboard drops the whole query string.
+        // No param means nothing: the Gmail status is checked once the layout loads.
+        this.gmailConnection.consumeResultFromUrl({ strip: false });
         this.routingService.toDashboard();
       }
     }

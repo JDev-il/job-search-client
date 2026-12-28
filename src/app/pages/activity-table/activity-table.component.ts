@@ -22,6 +22,7 @@ import { AnimationDurations } from '../../shared/constants/limitation-values';
 import { FaderDirective } from '../../shared/directives/fader.directive';
 import { DataService } from '../../shared/services/data.service';
 import { FormsService } from '../../shared/services/forms.service';
+import { GmailConnectionService } from '../../shared/services/gmail-connection.service';
 import { ITableDataRow } from './../../core/models/table.interface';
 import { UIService } from './../../shared/services/ui.service';
 @Component({
@@ -56,6 +57,8 @@ export class ActivityTableComponent extends BaseDialogComponent {
   public localSpinner: WritableSignal<boolean> = signal<boolean>(false);
   public testingData = signal([] as ITableDataRow[]);
   public noDataText = NoDataTextEnum;
+  /** False until the Gmail status check has settled (and stays false while redirecting to Google). */
+  public readonly gmailGateReady: WritableSignal<boolean> = signal<boolean>(false);
 
   public readonly isDataExistsComputed = computed(() => this.dataService.isDataExists());
   public readonly selectedCount = computed(() => this.selectedRows().length);
@@ -72,9 +75,11 @@ export class ActivityTableComponent extends BaseDialogComponent {
     private dataService: DataService,
     private uiService: UIService,
     private destroyRef: DestroyRef,
+    private gmailConnection: GmailConnectionService,
     dialog: MatDialog) {
     super(dialog);
     this.displayedColumns = this.uiService.displayColumns;
+    this.initGmailGate();
     effect(() => {
       if (this.dataService.getDestroyedState()) return;
       const dataUser = this.dataService.dataUserResponse$;
@@ -123,6 +128,31 @@ export class ActivityTableComponent extends BaseDialogComponent {
       this.destroy$.next();
       this.destroy$.complete();
     })
+  }
+
+  /**
+   * Runs alongside the data request below (the effect), not after it: the
+   * table just isn't rendered until the status is known. mismatched/expired
+   * leave for Google right away (the spinner stays up); missing offers the
+   * consent dialog, or a notice with a Connect button if the user declined.
+   */
+  private initGmailGate(): void {
+    this.gmailConnection.gateActivity().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(outcome => {
+      if (outcome === 'redirecting') {
+        return;
+      }
+      this.gmailGateReady.set(true);
+      if (outcome === 'consent' && !this.isInitialDataDialog) {
+        this.openDialog({
+          consent: {
+            title: ConsentDialogTitlesEnum.welcome,
+            body: [DialogBodyMessagesEnum.welcomeMessage, DialogBodyMessagesEnum.autoTrackerMessage]
+          }
+        }, AnimationDurations.fast);
+      }
+    });
   }
 
   public isGmailConnected(): string | null {

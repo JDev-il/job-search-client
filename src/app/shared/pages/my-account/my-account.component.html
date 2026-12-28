@@ -14,6 +14,15 @@
           <span class="account-status connected"
             >Connected as {{ gmailEmail }}</span
           >
+        } @else if (gmailStatus === 'mismatched') {
+          <span class="account-status"
+            >{{ storedMailbox }} doesn't match the address you signed in
+            with</span
+          >
+        } @else if (gmailStatus === 'expired') {
+          <span class="account-status"
+            >Connection expired{{ storedMailbox ? ' for ' + storedMailbox : '' }}</span
+          >
         } @else {
           <span class="account-status">Not connected</span>
         }
@@ -22,6 +31,17 @@
         @if (gmailEmail) {
           <button mat-stroked-button class="connect-btn" [disabled]="true">
             Connected
+          </button>
+          <button mat-button class="disconnect-btn" (click)="gmailDisconnect()">
+            Disconnect
+          </button>
+        } @else if (gmailStatus === 'mismatched' || gmailStatus === 'expired') {
+          <button
+            mat-stroked-button
+            (click)="gmailConnect()"
+            class="connect-btn"
+          >
+            Reconnect Gmail
           </button>
           <button mat-button class="disconnect-btn" (click)="gmailDisconnect()">
             Disconnect

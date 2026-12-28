@@ -55,3 +55,13 @@ export enum NoDataTextEnum {
   noDataTitleDashboard = "You have no applications",
   noDataDashboard = "Add new applications in the activity table\nto view more insights",
 }
+
+export enum GmailNoticeMessagesEnum {
+  declined = "Gmail wasn't connected. You can connect it whenever you want inbox syncing.",
+  failed = "We couldn't connect Gmail. Please try again.",
+  disconnected = "Gmail is disconnected. Connect it to sync your inbox.",
+  missing = "Gmail isn't connected. Connect it to sync your inbox.",
+  expired = "Your Gmail connection has expired. Reconnect to keep syncing your inbox.",
+  mismatchGeneric = "That Google account doesn't match the one you signed in with. Pick the same address when you connect Gmail.",
+  mismatchedGeneric = "The connected Gmail address doesn't match the one you signed in with. Reconnect using the same address.",
+}

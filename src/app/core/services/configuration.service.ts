@@ -127,7 +127,6 @@ export class ApiConfigService {
           openAiCredentials: '/openai',
           google: '/google',
           gmailStatus: '/gmail/status',
-          gmailUrl: '/gmail/url',
           gmailDisconnect: '/gmail/disconnect',
           gmailConsent: '/gmail/consent'
         },

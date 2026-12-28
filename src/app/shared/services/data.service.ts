@@ -1,5 +1,5 @@
 import { computed, Injectable, signal, WritableSignal } from "@angular/core";
-import { catchError, map, Observable, of, switchMap, take, tap, throwError } from "rxjs";
+import { catchError, Observable, of, switchMap, take, tap, throwError } from "rxjs";
 import { ChartDataType1, TimelineChartData } from "../../core/models/chart.interface";
 import { ChartTimeLine, City, Country, IFollowUpData } from "../../core/models/data.interface";
 import { ErrorMessagesEnum, NotificationsStatusEnum, UserMessagesEnum } from "../../core/models/enum/messages.enum";
@@ -11,6 +11,7 @@ import { ApiService } from "../../core/services/api.service";
 import { GmailApiService } from "../../core/services/gmail-api.service";
 import { CONSENT_DECLINED_KEY } from '../constants/aliases';
 import { AuthService } from './../../core/services/auth.service';
+import { GmailConnectionService } from "./gmail-connection.service";
 import { StateService } from "./state.service";
 
 @Injectable({ providedIn: 'root' })
@@ -123,6 +124,7 @@ export class DataService {
     private authService: AuthService,
     private stateService: StateService,
     private gmailApiService: GmailApiService,
+    private gmailConnection: GmailConnectionService,
   ) {
     if (this.isLocalStorage && localStorage.getItem(CONSENT_DECLINED_KEY) === 'true') {
       this.stateService._gmailConsent.set(false);
@@ -139,9 +141,8 @@ export class DataService {
         if (user && user.gmailConsent !== undefined) {
           this.stateService._gmailConsent.set(user.gmailConsent);
         }
-        if (user && user.gmailEmail !== undefined) {
-          this.stateService._gmailEmail.set(user.gmailEmail ?? null);
-        }
+        // user.gmailEmail is deliberately not used: it can be a stored mailbox
+        // that is mismatched or expired. _gmailEmail follows /gmail/status.
         this.stateService._isNewUser.set(false);
       })
     );
@@ -181,11 +182,6 @@ export class DataService {
       ))
   }
 
-  public connectGmail(): Observable<{ url: string }> {
-    const token = this.authService.getToken()!;
-    return this.gmailApiService.gmailConnectReq(token);
-  }
-
   public disconnectGmail(): Observable<void> {
     const token = this.authService.getToken()!;
     return this.gmailApiService.disconnectGmailReq(token).pipe(
@@ -193,6 +189,8 @@ export class DataService {
       tap(() => {
         this.stateService._gmailEmail.set(null);
         this.stateService._gmailConsent.set(false);
+        // Disconnecting is a deliberate choice: no automatic redirect to Google afterwards.
+        this.gmailConnection.markDisconnected();
       }),
     );
   }
@@ -217,33 +215,6 @@ export class DataService {
         return throwError(() => err);
       })
     );
-  }
-
-  public getGmailRedirectUrl(): Observable<string> {
-    const token = this.authService.getToken()!;
-    return this.gmailApiService.gmailConnectReq(token).pipe(
-      take(1),
-      map(res => res.url)
-    );
-  }
-
-  public gmailStatus(token: string): Observable<{ gmailEmail: string | null }> {
-    return this.gmailApiService.getGmailStatusReq(token).pipe(
-      take(1),
-      tap((res) => {
-        this.stateService._gmailEmail.set(res.gmailEmail);
-        if (res.gmailEmail) {
-          if (this.isLocalStorage) {
-            localStorage.removeItem(CONSENT_DECLINED_KEY);
-          }
-          this.stateService._gmailConsent.set(true);
-        }
-      }),
-      catchError(err => {
-        console.error('[gmail/status] failed', err);
-        return of({ gmailEmail: null as string | null });
-      }),
-    )
   }
 
   public userDataRequest(): Observable<UserResponse | null> {

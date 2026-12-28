@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, Inject, signal,
 import { FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { switchMap, take, tap } from 'rxjs';
+import { take } from 'rxjs';
 import { Country } from '../../../core/models/data.interface';
 import { ITableDataRow } from '../../../core/models/table.interface';
 import { FormDialog, GenericDialogType } from '../../../core/models/dialog.interface';
@@ -15,8 +15,8 @@ import { AddRowComponent } from '../../components/forms/add-row/add-row.componen
 import { EditRowComponent } from '../../components/forms/edit-row/edit-row.component';
 import { FirstToUpperCasePipe } from '../../pipes/custom-upper-case.pipe';
 import { DataService } from '../../services/data.service';
+import { GmailConnectionService } from '../../services/gmail-connection.service';
 import { RoutingService } from '../../services/routing.service';
-import { WindowService } from '../../services/window.service';
 import { TableDataFormRow } from './../../../core/models/forms.interface';
 
 @Component({
@@ -43,7 +43,7 @@ export class GenericDialogComponent {
     private dataService: DataService,
     private authService: AuthService,
     private routingService: RoutingService,
-    private windowService: WindowService,
+    private gmailConnection: GmailConnectionService,
     private destroyRef: DestroyRef
   ) {
     effect(() => {
@@ -107,14 +107,11 @@ export class GenericDialogComponent {
   }
 
   public onConsentConnect(): void {
-    this.dataService.gmailConsent(true).pipe(
-      take(1),
-      switchMap(() => this.dataService.getGmailRedirectUrl()),
-      tap(url => {
-        this.windowService.openGmailConnect(url);
-        this.dialogRef.close();
-      })
-    ).subscribe();
+    this.dataService.gmailConsent(true).pipe(take(1)).subscribe(() => {
+      // Same-tab redirect to Google via the status authUrl; the backend returns to /activity.
+      this.gmailConnection.connect();
+      this.dialogRef.close();
+    });
   }
 
   public onConsentDismiss(): void {

@@ -1,9 +1,11 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { GmailGuardService } from './gmail-guard.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private platformId = inject(PLATFORM_ID);
+  private gmailGuard = inject(GmailGuardService);
   private isAuthenticated$ = signal<boolean>(false);
 
   constructor() {
@@ -29,8 +31,9 @@ export class AuthService {
   public logout(): void {
     if (this.isLocalStorage) {
       localStorage.removeItem('authToken');
-      this.setAuthentication(false);
     }
+    this.setAuthentication(false);
+    this.gmailGuard.clearAll();
   }
 
   public get isAuthenticated(): boolean {
