@@ -60,7 +60,7 @@ export class GmailConnectionService {
     if (!this.statusInFlight$) {
       this.statusInFlight$ = this.api.getGmailStatusReq(token).pipe(
         take(1),
-        map(res => this.normalize(res)),
+        map(res => res?.status ? res : null),
         tap(res => {
           if (res) this.applyStatus(res);
         }),
@@ -214,16 +214,6 @@ export class GmailConnectionService {
       return status;
     }
     return reason ?? 'missing';
-  }
-
-  private normalize(res: GmailStatusResponse | null | undefined): GmailStatusResponse | null {
-    if (!res) return null;
-    if (res.status) return res;
-    return {
-      status: res.gmailEmail ? 'connected' : 'missing',
-      gmailEmail: res.gmailEmail ?? null,
-      authUrl: null
-    };
   }
 
   private redirectTo(authUrl: string | null): boolean {

@@ -8,8 +8,7 @@ import { GmailConnectionService } from '../../services/gmail-connection.service'
 import { WindowService } from '../../services/window.service';
 import { GenericDialogComponent } from './generic-dialog.component';
 
-// Separate from generic-dialog.component.spec.ts, whose scaffold "should create"
-// already fails for lack of MAT_DIALOG_DATA.
+// Separate from generic-dialog.component.spec.ts, the scaffold "should create".
 describe('GenericDialogComponent consent: Connect', () => {
   let dialogRef: { close: jasmine.Spy; afterClosed: jasmine.Spy };
   let windowStub: { redirect: jasmine.Spy; search: jasmine.Spy; origin: jasmine.Spy };
