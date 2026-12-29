@@ -1,3 +1,4 @@
+import { DataService } from '../../services/data.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -132,6 +133,38 @@ describe('GmailConnectionService', () => {
       first.flush(status('connected', 'a@gmail.com'));
       second.flush(status('connected', 'b@gmail.com'));
       expect(results).toEqual([null, status('connected', 'b@gmail.com')]);
+    });
+
+    it('does not let an earlier reply undo a disconnect', () => {
+      let result: unknown = 'unset';
+      service().checkStatus().subscribe(r => (result = r));
+      const earlier = http.expectOne(statusUrl());
+
+      service().markDisconnected();
+      earlier.flush(status('connected', 'a@gmail.com'));
+
+      expect(result).toBeNull();
+      expect(service().status()?.status).toBe('missing');
+    });
+
+    it('forgets the mailbox on logout', () => {
+      service().checkStatus().subscribe();
+      http.expectOne(statusUrl()).flush(status('connected', 'a@gmail.com'));
+
+      TestBed.inject(AuthService).logout();
+
+      expect(service().status()).toBeNull();
+      expect(TestBed.inject(StateService)._gmailEmail()).toBeNull();
+    });
+
+    it('shows the notice as soon as consent is declined', () => {
+      service().checkStatus().subscribe();
+      http.expectOne(statusUrl()).flush(status('missing', null));
+
+      TestBed.inject(DataService).declineConsent();
+      http.match(() => true); // DataService preloads its lists
+
+      expect(service().notice()).toBe('missing');
     });
 
     it('ignores a status it does not know', () => {

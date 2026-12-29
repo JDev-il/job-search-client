@@ -1,11 +1,13 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { StateService } from '../../shared/services/state.service';
 import { GmailGuardService } from './gmail-guard.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private platformId = inject(PLATFORM_ID);
   private gmailGuard = inject(GmailGuardService);
+  private state = inject(StateService);
   private isAuthenticated$ = signal<boolean>(false);
 
   constructor() {
@@ -34,6 +36,9 @@ export class AuthService {
     }
     this.setAuthentication(false);
     this.gmailGuard.clearAll();
+    // Root signals outlive the session: the next user must not see this one's mailbox.
+    this.state._gmailEmail.set(null);
+    this.state._gmailStatus.set(null);
   }
 
   public get isAuthenticated(): boolean {

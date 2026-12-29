@@ -200,6 +200,11 @@ export class DataService {
       localStorage.setItem(CONSENT_DECLINED_KEY, 'true');
     }
     this.stateService._gmailConsent.set(false);
+    // "Maybe later" leaves the Connect notice behind right away, not on the next visit.
+    const status = this.gmailConnection.status();
+    if (status?.status === 'missing') {
+      this.gmailConnection.enforce(status, { allowConsentPrompt: false });
+    }
   }
 
 

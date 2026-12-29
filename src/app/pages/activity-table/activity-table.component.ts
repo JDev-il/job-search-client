@@ -76,8 +76,8 @@ export class ActivityTableComponent extends BaseDialogComponent {
     private uiService: UIService,
     private destroyRef: DestroyRef,
     private gmailConnection: GmailConnectionService,
-    dialog: MatDialog) {
-    super(dialog);
+    private readonly matDialog: MatDialog) {
+    super(matDialog);
     this.displayedColumns = this.uiService.displayColumns;
     this.initGmailGate();
     effect(() => {
@@ -145,6 +145,11 @@ export class ActivityTableComponent extends BaseDialogComponent {
       }
       this.gmailGateReady.set(true);
       if (outcome === 'consent' && !this.isInitialDataDialog) {
+        // Never stack on a dialog the user is in (e.g. the add form): leave the notice instead.
+        if (this.matDialog.openDialogs.length) {
+          this.gmailConnection.enforce(this.gmailConnection.status(), { allowConsentPrompt: false });
+          return;
+        }
         this.openDialog({
           consent: {
             title: ConsentDialogTitlesEnum.welcome,

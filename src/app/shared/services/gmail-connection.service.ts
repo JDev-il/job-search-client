@@ -42,6 +42,7 @@ export class GmailConnectionService {
 
   private statusInFlight$: Observable<GmailStatusResponse | null> | null = null;
   private statusInFlightToken: string | null = null;
+  private disconnects = 0;
   private reconnectPending = false;
 
   public readonly status = this.state._gmailStatus.asReadonly();
@@ -61,10 +62,12 @@ export class GmailConnectionService {
     }
     // Shared only within one session: a new login never picks up the previous user's request.
     if (!this.statusInFlight$ || this.statusInFlightToken !== token) {
+      const disconnectsAtStart = this.disconnects;
       const request$: Observable<GmailStatusResponse | null> = this.api.getGmailStatusReq(token).pipe(
         take(1),
-        // Drop a reply that outlived its session, and any status we don't know.
-        map(res => this.auth.getToken() === token && res && STATUSES.includes(res.status) ? res : null),
+        // Drop a reply that outlived its session or a disconnect, and any status we don't know.
+        map(res => this.auth.getToken() === token && this.disconnects === disconnectsAtStart
+          && res && STATUSES.includes(res.status) ? res : null),
         tap(res => {
           if (res) this.applyStatus(res);
         }),
@@ -167,6 +170,9 @@ export class GmailConnectionService {
 
   /** The user disconnected on purpose: don't bounce them back to Google. */
   public markDisconnected(): void {
+    // A status request sent before this must neither apply nor be shared any more.
+    this.disconnects++;
+    this.statusInFlight$ = null;
     this.state._gmailStatus.set({ status: 'missing', gmailEmail: null, authUrl: null });
     this.state._gmailEmail.set(null);
     this.guard.setReason('disconnected');
