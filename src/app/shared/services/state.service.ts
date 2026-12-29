@@ -7,6 +7,7 @@ import { ChartTimeLine, City, Country, IFollowUpData } from './../../core/models
 import { JobSearchCriteria } from './../../core/models/job-search.interface';
 import { ITableDataRow } from './../../core/models/table.interface';
 import { AuthUserResponse, UserResponse } from './../../core/models/users.interface';
+import { GmailStatusResponse } from './../../core/models/gmail.interface';
 
 @Injectable({ providedIn: 'root' })
 export class StateService {
@@ -50,6 +51,8 @@ export class StateService {
   public _jobSearchCriterias = signal([] as JobSearchCriteria[]);
 
   // Gmail
+  /** The connected mailbox: only set while the status is "connected". */
   public _gmailEmail = signal<string | null>(null);
+  public _gmailStatus = signal<GmailStatusResponse | null>(null);
   public _gmailConsent = signal<boolean | null>(null);
 }

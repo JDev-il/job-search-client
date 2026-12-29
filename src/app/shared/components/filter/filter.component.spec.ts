@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FilterComponent } from './filter.component';
@@ -14,6 +15,7 @@ describe('FilterComponent', () => {
 
     fixture = TestBed.createComponent(FilterComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('currentDayFilter', signal(0));
     fixture.detectChanges();
   });
 

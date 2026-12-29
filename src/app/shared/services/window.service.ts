@@ -1,23 +1,18 @@
 import { Injectable } from '@angular/core';
-import { CONSENT_DECLINED_KEY } from '../constants/aliases';
-import { StateService } from './state.service';
 
+/** Thin wrapper over browser globals so they can be stubbed in tests. */
 @Injectable({ providedIn: 'root' })
 export class WindowService {
-  constructor(private readonly stateService: StateService) { }
+  /** Same-tab navigation to an external URL (e.g. Google's consent screen). */
+  public redirect(url: string): void {
+    window.location.assign(url);
+  }
 
-  public openGmailConnect(url: string): void {
-    window.open(url, 'gmail-oauth', 'width=480,height=640,left=750,top=250');
-    const onMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'gmail-connected') {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.removeItem(CONSENT_DECLINED_KEY);
-        }
-        this.stateService._gmailEmail.set(event.data.email);
-        this.stateService._gmailConsent.set(true);
-        window.removeEventListener('message', onMessage);
-      }
-    };
-    window.addEventListener('message', onMessage);
+  public search(): string {
+    return typeof window !== 'undefined' ? window.location.search : '';
+  }
+
+  public origin(): string {
+    return typeof window !== 'undefined' ? window.location.origin : '';
   }
 }

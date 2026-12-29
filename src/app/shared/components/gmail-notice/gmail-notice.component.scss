@@ -1,0 +1,53 @@
+// Fixed overlay: never shifts the page layout it appears on.
+.gmail-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(640px, 92vw);
+  padding: 10px 16px;
+  border-radius: 0.8em;
+  border: 1px solid #ffe082;
+  background: #fff8e1;
+  color: #5d4037;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  &--error {
+    border-color: #f5c6cb;
+    background: #fdecea;
+    color: #7f1d1d;
+  }
+
+  &__text {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  &__connect {
+    font-size: smaller;
+    border-radius: 0.8em;
+  }
+
+  &__dismiss {
+    font-size: smaller;
+  }
+
+  @media screen and (max-width: 600px) {
+    flex-flow: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}

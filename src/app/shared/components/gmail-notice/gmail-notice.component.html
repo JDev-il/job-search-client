@@ -1,0 +1,11 @@
+@if (kind()) {
+  <div class="gmail-notice" [class.gmail-notice--error]="isError()" role="status">
+    <p class="gmail-notice__text">{{ text() }}</p>
+    <div class="gmail-notice__actions">
+      <button mat-stroked-button class="gmail-notice__connect" (click)="connect()">
+        {{ connectLabel() }}
+      </button>
+      <button mat-button class="gmail-notice__dismiss" (click)="dismiss()">Dismiss</button>
+    </div>
+  </div>
+}

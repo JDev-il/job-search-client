@@ -17,7 +17,6 @@ export interface ApiEndpoints {
       openAiCredentials: string;
       google: string;
       gmailStatus: string;
-      gmailUrl: string;
       gmailDisconnect: string;
       gmailConsent: string;
     };
