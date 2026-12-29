@@ -120,6 +120,27 @@ describe('GmailConnectionService', () => {
       expect(results).toEqual([null, null]);
     });
 
+    it('never hands one session the reply meant for another', () => {
+      const results: unknown[] = [];
+      service().checkStatus().subscribe(r => results.push(r));
+      const first = http.expectOne(statusUrl());
+
+      localStorage.setItem('authToken', 'another-session');
+      service().checkStatus().subscribe(r => results.push(r));
+      const second = http.expectOne(statusUrl());
+
+      first.flush(status('connected', 'a@gmail.com'));
+      second.flush(status('connected', 'b@gmail.com'));
+      expect(results).toEqual([null, status('connected', 'b@gmail.com')]);
+    });
+
+    it('ignores a status it does not know', () => {
+      let result: unknown = 'unset';
+      service().checkStatus().subscribe(r => (result = r));
+      http.expectOne(statusUrl()).flush({ status: 'unknown', authUrl: 'https://accounts.google.com/x' });
+      expect(result).toBeNull();
+    });
+
     it('does not call the backend without a token', () => {
       localStorage.removeItem('authToken');
       let result: unknown = 'unset';

@@ -26,7 +26,7 @@ import { ApiConfigService } from '../services/configuration.service';
  * redirect to /activity?gmail=<consent>&gmailMock=<consent>; on return the
  * mock applies the outcome (connected -> status connected, mismatch ->
  * mismatched) so the following status check reflects it. The `gmailMock`
- * param is the mock's own and is left in the URL.
+ * param is the mock's own and is removed once applied.
  */
 interface MockState {
   status: GmailStatus;
@@ -59,7 +59,13 @@ function applyReturn(state: MockState): MockState {
     return state;
   }
   returnApplied = true;
-  const outcome = new URLSearchParams(window.location.search).get('gmailMock');
+  const url = new URL(window.location.href);
+  const outcome = url.searchParams.get('gmailMock');
+  // Used once: left in the URL, a reload would replay it and undo a later disconnect.
+  if (outcome !== null) {
+    url.searchParams.delete('gmailMock');
+    window.history.replaceState(window.history.state, '', url);
+  }
   if (outcome === 'connected') {
     state = { ...state, status: 'connected', gmailEmail: state.gmailEmail ?? MOCK_MAILBOX };
   } else if (outcome === 'mismatch') {

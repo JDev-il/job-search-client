@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GmailGuardService } from '../../../core/services/gmail-guard.service';
 import { GmailConnectionService } from '../../services/gmail-connection.service';
@@ -14,7 +16,10 @@ describe('GmailNoticeComponent', () => {
 
   beforeEach(async () => {
     sessionStorage.clear();
-    await TestBed.configureTestingModule({ imports: [GmailNoticeComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [GmailNoticeComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
     guard = TestBed.inject(GmailGuardService);
     connection = TestBed.inject(GmailConnectionService);
     fixture = TestBed.createComponent(GmailNoticeComponent);

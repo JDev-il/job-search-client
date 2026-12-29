@@ -18,6 +18,7 @@ import { StateService } from './state.service';
 import { WindowService } from './window.service';
 
 const RESULTS: readonly GmailConnectResult[] = ['connected', 'declined', 'mismatch', 'failed'];
+const STATUSES: readonly GmailStatus[] = ['connected', 'missing', 'mismatched', 'expired'];
 const GOOGLE_AUTH_HOST = 'accounts.google.com';
 
 /**
@@ -40,6 +41,7 @@ export class GmailConnectionService {
   private readonly router = inject(Router);
 
   private statusInFlight$: Observable<GmailStatusResponse | null> | null = null;
+  private statusInFlightToken: string | null = null;
   private reconnectPending = false;
 
   public readonly status = this.state._gmailStatus.asReadonly();
@@ -57,10 +59,12 @@ export class GmailConnectionService {
     if (!token) {
       return of(null);
     }
-    if (!this.statusInFlight$) {
-      this.statusInFlight$ = this.api.getGmailStatusReq(token).pipe(
+    // Shared only within one session: a new login never picks up the previous user's request.
+    if (!this.statusInFlight$ || this.statusInFlightToken !== token) {
+      const request$: Observable<GmailStatusResponse | null> = this.api.getGmailStatusReq(token).pipe(
         take(1),
-        map(res => res?.status ? res : null),
+        // Drop a reply that outlived its session, and any status we don't know.
+        map(res => this.auth.getToken() === token && res && STATUSES.includes(res.status) ? res : null),
         tap(res => {
           if (res) this.applyStatus(res);
         }),
@@ -68,9 +72,13 @@ export class GmailConnectionService {
           console.error('[gmail/status] failed', err);
           return of(null);
         }),
-        finalize(() => (this.statusInFlight$ = null)),
+        finalize(() => {
+          if (this.statusInFlight$ === request$) this.statusInFlight$ = null;
+        }),
         shareReplay({ bufferSize: 1, refCount: false })
       );
+      this.statusInFlightToken = token;
+      this.statusInFlight$ = request$;
     }
     return this.statusInFlight$;
   }
